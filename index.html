@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="es-MX"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="icon" href="data:,"><title>Luz de Guardia · Hospital Miraluna</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#071827;color:#f4ffff;font:16px/1.42 system-ui,sans-serif;overflow:hidden;user-select:none}canvas{display:block;touch-action:none}#world{position:fixed;inset:0;cursor:grab}#world:active{cursor:grabbing}
+.glass,article{background:linear-gradient(115deg,#0b2235fa,#102434eb);border:1px solid #b7e6ff40;box-shadow:0 10px 35px #03101c42;backdrop-filter:blur(12px);border-radius:18px}
+#top,#task,#help,#prompt,#stick,#flash{position:fixed;z-index:1}
+#top{left:24px;top:22px;display:flex;gap:16px;align-items:center;padding:12px 19px}
+#top b{display:block;font-size:20px;letter-spacing:-.5px}#time{font-size:23px;font-variant-numeric:tabular-nums;border-left:1px solid #ffffff40;padding-left:15px}
+small,.tag{display:block;color:#92f2df;font-size:11px;text-transform:uppercase;font-weight:750;letter-spacing:1.8px}
+#task{right:24px;top:22px;width:min(325px,39vw);padding:15px 19px;font-size:16px;border-left:4px solid #ffcf89}#task small{color:#ffcf89;margin-bottom:3px}
+#help{left:22px;bottom:18px;color:#e1edf4;font-size:13px;padding:10px 14px;max-width:300px}
+button{background:#203e54;border:1px solid #598096;color:#f5fbff;cursor:pointer;min-height:45px;border-radius:12px;padding:10px 14px;font:600 15px/1.35 system-ui;text-align:left}
+button:hover,button:focus-visible{border-color:#92f2df;background:#2a5267}.primary,#prompt{background:#93f3da;color:#062437;border:0;font-weight:750}#prompt{bottom:11%;left:50%;transform:translateX(-50%);box-shadow:0 6px 22px #00152866;min-width:165px;text-align:center;font-size:16px;padding:13px 20px}#prompt:before{content:"E";display:inline-block;border-radius:6px;padding:1px 7px;background:#123446;color:white;margin-right:10px}
+#flash{bottom:22%;left:50%;transform:translateX(-50%);max-width:480px;padding:12px 18px}
+#modal{position:fixed;inset:0;z-index:4;background:linear-gradient(90deg,#00122013,#00122057);display:flex;align-items:center;justify-content:flex-end;padding:3vw}
+article{width:min(500px,100%);max-height:94dvh;overflow:auto;padding:24px;background:#0a2032f7}
+h1,h2,h3,p{margin:0 0 12px}h2{font-size:28px;line-height:1.1;margin-top:8px}h1{font-size:43px}p{color:#d8e9f3}em{color:#ffda9d;font-style:normal}#choices{display:grid;gap:8px;margin-top:16px}
+#close{float:right;margin-left:10px;font-size:20px;min-width:44px;text-align:center}.note{background:#183549;border-radius:10px;padding:12px;color:#bbffef;margin:12px 0}.muted{font-size:13px;color:#aec8d9;margin-top:14px}.bar{height:6px;background:#284759;margin:4px 0 12px;border-radius:5px}.bar div{height:100%;background:#87eed6;border-radius:5px}a{color:#97f3e3}
+#stick{display:none;width:108px;height:108px;left:24px;bottom:28px;border:2px solid #ffffff80;background:#08213160;border-radius:100%;touch-action:none}#stick i{display:block;width:46px;height:46px;margin:29px;background:#e9fffada;border-radius:100%}
+[hidden]{display:none!important}
+@media(pointer:coarse),(max-width:760px){#stick{display:block}#help{display:none}#top{left:9px;top:9px;padding:8px 11px;gap:8px}#top b{font-size:15px}small{font-size:9px}#time{font-size:16px;padding-left:8px}#task{right:8px;top:8px;padding:9px;font-size:13px;width:43vw}#prompt{left:auto;right:16px;bottom:42px;transform:none;min-width:0;max-width:54%;font-size:14px}#flash{bottom:32%;width:80%}article{padding:18px}#modal{justify-content:center}}
+@media(max-width:480px){#task{top:72px;left:9px;width:calc(100vw - 18px)}}
+#map{position:fixed;left:24px;top:111px;background:#0d2c42eb;color:#c9fff3;border:1px solid #75bfb3}
+.tabs{display:flex;gap:5px;flex-wrap:wrap}.tabs button{font-size:14px;padding:8px}
+#choices{grid-template-columns:1fr 1fr}#choices button:only-child,#choices button:last-child:nth-child(odd){grid-column:1/-1}
+.floor{position:relative;display:flex;align-items:start;height:162px;background:#21435b;border-radius:10px;padding:1px}
+.floor b{position:absolute;bottom:4px;left:30%;font-size:12px;color:#adccde}
+.room{width:20%;height:50%;border:2px solid #123043;text-align:center;padding:10px 0;font-size:13px;background:#315772}
+.room.on{background:#ffcb85;color:#10293c;font-weight:bold}
+.pin{position:absolute;transform:translate(-50%,-50%);font-size:25px;text-shadow:0 0 3px #000;color:#89ffe4}
+.measurement,.todo,.card{padding:10px;background:#173b50;border-radius:9px;margin:9px 0}
+summary{cursor:pointer;padding:6px}.event{font-size:14px}
+@media(max-width:760px){#map{top:auto;bottom:147px;left:10px}#choices{grid-template-columns:1fr}.room{font-size:11px}article{max-height:92dvh}}
+
+/* Controles de la guardia */
+:root{--safe:max(10px,env(safe-area-inset-bottom));--panel:#0a2032}
+body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+#top,#help,#task,#flash{pointer-events:none}
+#audio{position:fixed;left:238px;top:111px;z-index:6;background:#0d2c42eb;border-color:#75bfb3;color:#c9fff3;text-align:center}
+#audio[aria-pressed=true]{border-color:#e7c57a;color:#ffe8ae}
+#best{display:block;color:#fee0a7;font-size:13px;letter-spacing:.3px}
+#map{width:205px}
+#stick{width:106px;height:106px;background:radial-gradient(circle,#133b50a8,#061a2e83);border:1px solid #b9efeac4;box-shadow:inset 0 1px 10px #07334686}
+#stick i{background:#baf5e7d9;border-radius:50%;margin:29px;width:46px;height:46px;box-shadow:0 1px 8px #001c34}
+#prompt,#map,#audio,#stick{touch-action:none}
+body.dialog #stick,body.dialog #map,body.dialog #prompt,body.dialog #help,body.dialog #task{display:none!important}
+#world{width:100vw;height:100dvh}
+#body p{line-height:1.42}
+#choices button{font-weight:570}
+#task{font-variant-numeric:tabular-nums}
+article{scrollbar-color:#4fa298 #0c2537;overscroll-behavior:contain}
+@media (pointer:coarse),(max-width:760px){
+ #help{display:none}
+ #top{top:max(7px,env(safe-area-inset-top));left:10px;padding:6px 10px;gap:7px;height:45px;border-radius:13px}
+ #top b{display:none}#top small{font-size:9px;letter-spacing:.5px}#time{font-size:15px}
+ #best{display:block;font-size:11px}
+ #map,#audio{top:max(7px,env(safe-area-inset-top));height:45px;min-height:44px;width:auto;border-radius:13px;font-size:13px;padding:9px 10px;left:auto}
+ #audio{right:9px;min-width:79px}#map{right:119px;font-size:0}
+ #map:after{content:'Mapa';font-size:14px}
+ #task{top:calc(max(7px,env(safe-area-inset-top)) + 50px);left:10px;width:calc(100vw - 20px);max-width:420px;border-radius:12px;padding:7px 11px;font-size:13px;line-height:1.3}
+ #task small{letter-spacing:1px;font-size:10px}
+ #stick{display:block;bottom:calc(9px + var(--safe));left:max(14px,env(safe-area-inset-left))}
+ #prompt{left:auto;right:max(15px,env(safe-area-inset-right));transform:none;bottom:calc(32px + var(--safe));max-width:52vw;padding:13px 15px;min-height:52px;min-width:0;font-size:15px;border-radius:22px}
+ #prompt:before{display:none}
+ #flash{bottom:calc(130px + var(--safe));font-size:13px;padding:8px 12px;text-align:center;width:max-content;max-width:88vw}
+ #modal{background:none;align-items:end;padding:0}
+ article{border-radius:19px 19px 0 0;width:100%;height:54dvh;max-height:54dvh;background:var(--panel);padding:15px 15px var(--safe);font-size:15px;box-shadow:0 -6px 30px #0b172933}
+ body.dialog #world{height:46dvh}
+ body.dialog #flash{bottom:56dvh}
+ #title{font-size:21px}#body p{margin-bottom:8px}
+ #choices{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #choices button,.tabs button{padding:9px;font-size:14px;min-height:44px}
+ #close{position:sticky;top:0;z-index:1}
+ body.expanded article{max-height:calc(100dvh - 64px - env(safe-area-inset-top));height:calc(100dvh - 64px - env(safe-area-inset-top))}
+ body.expanded #world{height:100dvh}
+ .room{font-size:11px}
+}
+@media (orientation:landscape) and (pointer:coarse),(orientation:landscape) and (max-width:760px){
+ body.dialog #world{height:100dvh;width:52vw}
+ body.dialog #modal{align-items:center;justify-content:flex-end}
+ body.dialog article{height:100dvh;max-height:100dvh;width:48vw;border-radius:14px 0 0 14px}
+ body.dialog #audio{left:10px;top:auto;right:auto;bottom:var(--safe)}
+ body.dialog #flash{bottom:12px;max-width:42vw;left:26%}
+ #task{width:40vw;font-size:12px}
+ #choices{grid-template-columns:1fr}
+}
+
+</style>
+<canvas id="world"></canvas><button id="map" aria-label="Mapa y pendientes">M · Mapa y pendientes</button>
+<div class="glass" id="top"><div><small>☾ &nbsp; Miraluna · Piso 2</small><b>Luz de Guardia</b></div><div><strong id="time">22:00</strong><span id="best">Récord 0/100</span></div></div>
+<button id="audio" type="button">Silenciar</button><div class="glass" id="task">Preparando el hospital…</div>
+<div id="help" class="glass">WASD / flechas · Caminar<br>Arrastra el ratón · Mirar &nbsp; E · Interactuar<br>Simulación educativa bajo supervisión</div>
+<div id="stick" aria-label="Palanca de movimiento"><i></i></div><button hidden id="prompt"></button><div id="flash" class="glass" hidden></div>
+<div id="modal" hidden><article><button id="close" aria-label="Cerrar">×</button><small id="eyebrow"></small><h2 id="title"></h2><div id="body"></div><div id="choices"></div><div class="muted">Uso educativo. No sustituye protocolos ni supervisión clínica. · <a target="_blank" href="referencias.md">Fuentes</a></div></article></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script src="sonido.js"></script>
+<script src="caso.js"></script>
+<script>
+if(location.protocol==='file:')document.getElementById('task').textContent='Para cargar los personajes, abre Abrir juego.command en la carpeta guardia-3d.';
+</script>
+<script type="module" src="inicio.js" onerror="document.getElementById('task').textContent='Usa Abrir juego.command y revisa la conexión a jsDelivr.'"></script></html>
+
